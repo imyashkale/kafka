@@ -57,13 +57,27 @@ kubectl exec -it my-cluster-dual-role-0 -n kafka -- \
 ```
 
 ## Switching an existing OCI install to the local chart
-If the operator was installed earlier straight from `oci://...`, reinstall it from the local chart:
+If the operator was installed earlier straight from `oci://...`, reinstall it from the local chart.
+
+First see what's there now:
+```bash
+helm list -n kafka
+```
+- A `strimzi` release is listed → run every command below.
+- Nothing is listed (the release was already removed) → skip `helm uninstall` and start at `helm install`.
+
 ```bash
 helm uninstall strimzi -n kafka
 helm install strimzi ./strimzi-kafka-operator -n kafka
 kubectl rollout status deployment/strimzi-cluster-operator -n kafka
 ```
-> `helm uninstall` leaves the CRDs (from the chart's `crds/` folder) and the `my-cluster` Kafka resource in place. The Kafka pods keep running, but no operator manages them until the reinstall finishes.
+> `helm uninstall` leaves the CRDs (from the chart's `crds/` folder) and the `my-cluster` Kafka resource in place. The Kafka pods keep running, but no operator manages them until the reinstall finishes. Because the CRDs already exist, `helm install` skips the chart's `crds/` folder, and the new operator picks up `my-cluster` without restarting the broker.
+
+**Verify** — the release should come from the local chart, and the cluster should still be ready:
+```bash
+helm list -n kafka            # CHART: strimzi-kafka-operator-1.4.0
+kubectl get kafka -n kafka    # my-cluster READY True
+```
 
 ## Uninstall
 ```bash
@@ -71,3 +85,4 @@ kubectl delete kafka my-cluster -n kafka
 helm uninstall strimzi -n kafka
 kubectl delete namespace kafka
 ```
+> Helm never deletes CRDs. To remove the Strimzi CRDs as well: `kubectl delete -f strimzi-kafka-operator/crds/`
