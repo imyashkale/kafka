@@ -1,4 +1,4 @@
-# Kafka on Minikube (Strimzi Helm Chart)
+# Kafka on Minikube (Strimzi Helm Chart, local copy)
 
 ## Prerequisites
 - `minikube`, `kubectl`, `helm` installed
@@ -12,8 +12,16 @@ kubectl create namespace kafka
 ```
 
 ## 2. Install Strimzi operator
+
+### 2a. Download the chart
+The chart is already committed at `strimzi-kafka-operator/`. Run this only to refresh it or move to a new version (delete the old folder first):
 ```bash
-helm install strimzi oci://quay.io/strimzi-helm/strimzi-kafka-operator -n kafka
+helm pull oci://quay.io/strimzi-helm/strimzi-kafka-operator --version 1.4.0 --untar
+```
+
+### 2b. Install from the local directory
+```bash
+helm install strimzi ./strimzi-kafka-operator -n kafka
 ```
 
 **Status check** — the rollout takes a while; this waits until the operator is ready:
@@ -47,6 +55,15 @@ kubectl exec -it my-cluster-dual-role-0 -n kafka -- \
 kubectl exec -it my-cluster-dual-role-0 -n kafka -- \
   bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic test --from-beginning
 ```
+
+## Switching an existing OCI install to the local chart
+If the operator was installed earlier straight from `oci://...`, reinstall it from the local chart:
+```bash
+helm uninstall strimzi -n kafka
+helm install strimzi ./strimzi-kafka-operator -n kafka
+kubectl rollout status deployment/strimzi-cluster-operator -n kafka
+```
+> `helm uninstall` leaves the CRDs (from the chart's `crds/` folder) and the `my-cluster` Kafka resource in place. The Kafka pods keep running, but no operator manages them until the reinstall finishes.
 
 ## Uninstall
 ```bash
