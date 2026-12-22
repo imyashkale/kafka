@@ -4,7 +4,7 @@ metadata:
   name: todo
   namespace: kafka
   labels:
-    strimzi.io/cluster: my-cluster   # must match the Kafka cluster name
+    strimzi.io/cluster: cluster   # must match the Kafka cluster name
 spec:
   partitions: 3
   replicas: 1                        # single-node cluster
